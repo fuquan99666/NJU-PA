@@ -69,7 +69,7 @@ static long load_img() {
   return size;
 }
 
-static void load_and_parse_elf(const char *elf_file) {
+__attribute__((unused)) static void load_and_parse_elf(const char *elf_file) {
   if (elf_file == NULL) {
     Log("No ELF file is given. ftrace can't work ...");
     return;
@@ -200,6 +200,12 @@ static void load_and_parse_elf(const char *elf_file) {
       func_table[func_num].addr = symtab[i].st_value;
       func_table[func_num].size = symtab[i].st_size;
       func_num++;
+
+      // Add a check to ensure that we do not exceed the maximum number of functions tables
+      if (func_num >= MAX_FUNC_NUM) {
+        fprintf(stderr, "Warning: function table is full! Some functions may not be recorded.\n");
+        break;
+      }
     }
   }
 

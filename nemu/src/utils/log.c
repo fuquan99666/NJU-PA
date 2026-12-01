@@ -29,7 +29,7 @@ int func_num = 0;
 func_info func_table[MAX_FUNC_NUM];
 
 int f_op_num = 0; // the number of function operations in the f_op_list
-f_OP f_op_list[MAX_FUNC_NUM]; // the list of function operations e.g. call, ret
+f_OP f_op_list[MAX_F_OP_NUM]; // the list of function operations e.g. call, ret
 
 void init_log(const char *log_file) {
   log_fp = stdout;
@@ -88,6 +88,12 @@ void ftrace_write(vaddr_t pc, vaddr_t target_address, bool is_call) {
 
   // By inserting some checking code in the isa_exec_once() function, we now get the pc , target address and is_call info
 
+  // Add a check to ensure that we do not exceed the maximum number of function operations
+  if (f_op_num >= MAX_F_OP_NUM) {
+    fprintf(stderr, "Warning: function operation list is full! Please increase MAX_F_OP_NUM in log.h to record more function operations.\n");
+    return;
+  }
+
   if (is_call) {
     // call
     // We have target address, it is actually the function start address, so find it in the function table !
@@ -96,10 +102,10 @@ void ftrace_write(vaddr_t pc, vaddr_t target_address, bool is_call) {
     strcpy(f_op_list[f_op_num].name, "???"); // default name
 
     for (int i = 0; i < func_num; i++) {
-      if (func_table[i].addr == target_address) {
+      if (func_table[i].addr <= target_address && target_address < func_table[i].addr + func_table[i].size) {
         // record it into the f_op_list
         f_op_list[f_op_num].pc = pc;
-        f_op_list[f_op_num].addr = target_address;
+        f_op_list[f_op_num].addr = func_table[i].addr;
         strcpy(f_op_list[f_op_num].name, func_table[i].name);
         f_op_num++;
         break;
