@@ -197,30 +197,4 @@ int memcmp(const void *s1, const void *s2, size_t n) {
   return 0; // if n is 0, or all bytes are equal, return 0
 }
 
-/**
- * @brief itoa function converts an integer value to a null-terminated string using the specified base and stores the result in the array given by str parameter.
- * @param value integer value to convert
- * @param str pointer to the buffer where the resulting C-string is stored
- * @param base numerical base used to represent the value as a string
- * @return pointer to the resulting C-string
- */
-char *itoa(int value, char *str, int base) {
-  // assume base is 10 ?
-  char *p = str;
-  while (value) {
-    *p++ = (value % base) + '0';
-    value /= base;
-  }
-  // reverse the string
-  char *start = str;
-  char *end = p - 1;
-  while (start < end) {
-    char temp = *start;
-    *start++ = *end;
-    *end-- = temp;
-  }
-  *p = '\0';
-  return str;
-}
-
 #endif

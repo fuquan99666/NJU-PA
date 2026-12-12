@@ -35,12 +35,22 @@ int printf(const char *fmt, ...) {
       case 'd':
         d = va_arg(ap, int);
         char buf[32];
-        itoa(d, buf, 10);
+        itoa(d, buf, 10, false);
         for (char *q = buf; *q; q++) {
           putch(*q);
           total++;
         }
         break;
+      case 'u':
+        d = va_arg(ap, unsigned int);
+        char ubuf[32];
+        itoa(d, ubuf, 10, true);
+        for (char *q = ubuf; *q; q++) {
+          putch(*q);
+          total++;
+        }
+        break;
+
       default:
         panic("Not implemented");
         break;
@@ -82,7 +92,7 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
       case 'd':
         d = va_arg(ap, int);
         char buf[32];
-        itoa(d, buf, 10);
+        itoa(d, buf, 10, false);
         for (char *q = buf; *q; q++) {
           *p++ = *q;
         }
@@ -105,7 +115,7 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
  * @param out pointer to the output buffer
  * @param fmt format string
  * @param ... variable arguments
- * @return the number of characters written to the buffer, excluding the null byte ('\0
+ * @return the number of characters written to the buffer, excluding the null byte '\0'
  */
 int sprintf(char *out, const char *fmt, ...) {
 
@@ -130,8 +140,16 @@ int sprintf(char *out, const char *fmt, ...) {
       case 'd':
         d = va_arg(ap, int);
         char buf[32];
-        itoa(d, buf, 10);
+        itoa(d, buf, 10, false);
         for (char *q = buf; *q; q++) {
+          *p++ = *q;
+        }
+        break;
+      case 'u':
+        d = va_arg(ap, unsigned int);
+        char ubuf[32];
+        itoa(d, ubuf, 10, true);
+        for (char *q = ubuf; *q; q++) {
           *p++ = *q;
         }
         break;
@@ -182,7 +200,7 @@ int snprintf(char *out, size_t n, const char *fmt, ...) {
       case 'd':
         d = va_arg(ap, int);
         char buf[32];
-        itoa(d, buf, 10);
+        itoa(d, buf, 10, false);
         for (char *q = buf; *q && (p - out) < n - 1; q++) {
           *p++ = *q;
         }
@@ -231,7 +249,7 @@ int vsnprintf(char *out, size_t n, const char *fmt, va_list ap) {
       case 'd':
         d = va_arg(ap, int);
         char buf[32];
-        itoa(d, buf, 10);
+        itoa(d, buf, 10, false);
         for (char *q = buf; *q && (p - out) < n - 1; q++) {
           *p++ = *q;
         }

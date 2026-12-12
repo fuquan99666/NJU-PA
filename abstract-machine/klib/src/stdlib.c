@@ -1,6 +1,7 @@
 #include <am.h>
 #include <klib.h>
 #include <klib-macros.h>
+#include <limits.h>
 
 #if !defined(__ISA_NATIVE__) || defined(__NATIVE_USE_KLIB__)
 static unsigned long int next = 1;
@@ -28,6 +29,68 @@ int atoi(const char* nptr) {
   }
   return x;
 }
+
+void itoa(int value, char *str, int base, bool is_unsigned) {
+  // now only support base 10
+  if (base != 10 && base != 16) {
+    panic("itoa only support base 10 and 16");
+  }
+
+  unsigned int u_num;
+  char *p = str;
+  char *start;
+
+  if (is_unsigned) {
+    u_num = (unsigned int)value;
+  } else {
+    if (value < 0) {
+      *p++ = '-';
+      u_num = (unsigned int)(-value); 
+    } else {
+      u_num = value;
+    }
+  }
+
+  if (base == 10) {
+
+    start = p;
+    
+    while(true) {
+      *p++ = '0' + u_num % 10;
+      u_num /= 10;
+      if (u_num == 0) {
+        break;
+      }
+    }
+  } else if (base == 16) {
+    // convert a number to a string in hex format 
+    *p++ = '0';
+    *p++ = 'x';
+    start = p;
+    
+    while(true) {
+      int digit = value % 16;
+      if (digit < 10) {
+        *p++ = '0' + digit;
+      } else {
+        *p++ = 'a' + digit - 10;
+      }
+      value /= 16;
+      if (value == 0) {
+        break;
+      }
+    }
+  }
+  *p = '\0';
+  // reverse the string
+  char *end = p - 1;
+  while (start < end) {
+    char tmp = *start;
+    *start++ = *end;
+    *end-- = tmp;
+  }
+}
+
 
 void *malloc(size_t size) {
   // On native, malloc() will be called during initializaion of C runtime.
