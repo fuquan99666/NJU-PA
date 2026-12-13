@@ -18,7 +18,15 @@
 #include "../local-include/reg.h"
 
 bool isa_difftest_checkregs(CPU_state *ref_r, vaddr_t pc) {
-  return false;
+  // check the riscv32 cpu state with the reference design 
+  for (int i = 0; i < MUXDEF(CONFIG_RVE, 16, 32); i++) {
+    if (gpr(i) != ref_r->gpr[i]) {
+      Log("Difftest: register [%s] gpr[%d] is different at pc = " FMT_WORD ", dut = " FMT_WORD ", ref = " FMT_WORD,
+          reg_name(i), i, pc, gpr(i), ref_r->gpr[i]);
+      return false;
+    }
+  }
+  return true;
 }
 
 void isa_difftest_attach() {
