@@ -5,6 +5,109 @@
 
 #if !defined(__ISA_NATIVE__) || defined(__NATIVE_USE_KLIB__)
 
+/*
+仔细一想，printf, sprintf, snprintf, vsprintf, vsnprintf 这些函数的核心逻辑都是相同的，为了
+避免重复代码，我们可以将这些函数的核心逻辑抽象出来，写成一个 vformat 函数，然后通过回调函数来实现不同的输出方式。
+*/
+
+// 三个基本函数申明
+#define MAX_OUTPUT_LEN 1024
+
+// 1. 核心格式化函数：把结果逐个字符交给 out 回调
+static int vformat(void (*out)(char, void *), void *ctx, const char *fmt, va_list ap, int max_len);
+
+// 2. sprintf 的回调：写进缓冲区
+static void out_buf(char c, void *ctx);
+
+// 3. printf 的回调：调用 putch，直接标准输出
+static void out_putch(char c, void *ctx);
+
+/**
+ * @brief based on fmt, parse the variable arguments and output the result to the output buffer or stdout 
+ * @param out pointer to the output function 
+ * @param ctx pointer to the context for the output function
+ * @param fmt format string
+ * @param ap variable arguments list 
+ * @param max_len maximum length of the output
+ * @return the number of characters outputted 
+ */
+static int vformat(void (*out)(char, void *), void *ctx, const char *fmt, va_list ap, int max_len) {
+  int total = 0;
+
+  if (max_len <= 0) {
+    return 0;
+  }
+
+  while (*fmt && total < max_len) {
+    if (*fmt == '%') {
+      fmt++;
+      switch (*fmt++)
+      {
+      case 's': {
+        char *s = va_arg(ap, char *);
+        for (; *s; s++) {
+          out(*s, ctx);
+          ctx++;
+          total++;
+        }
+        break;
+      }
+      case 'd': {
+        int d = va_arg(ap, int);
+        char buf[32];
+        itoa(d, buf, 10, false);
+        for (char *q = buf; *q; q++) {
+          out(*q, ctx);
+          ctx++;
+          total++;
+        }
+        break;
+      }
+      case 'u': {
+        unsigned int d = va_arg(ap, unsigned int);
+        char buf[32];
+        itoa(d, buf, 10, true);
+        for (char *q = buf; *q; q++) {
+          out(*q, ctx);
+          ctx++;
+          total++;
+        }
+        break;
+      }
+      default:
+        panic("Not implemented");
+        break;
+      }
+    } else {
+      out(*fmt++, ctx);
+      ctx++;
+      total++;
+    }
+  }
+  return total;
+}
+
+/**
+ * @brief callback function for sprintf, write the character to the output buffer
+ * @param c character to write 
+ * @param ctx pointer to the output buffer
+ * @return void 
+ */
+static void out_buf(char c, void *ctx) {
+  *(char *)ctx = c;
+}
+
+/**
+ * @brief callback function for printf, write the character to the stdout
+ * @param c character to write
+ * @param ctx pointer to the context, not used here
+ * @return void
+ */
+static void out_putch(char c, void *ctx) {
+  putch(c);
+  (void)ctx; // suppress unused parameter warning
+}
+
 /**
  * @brief printf function write output to stdout according to the format string fmt
  * @param fmt format string 
@@ -13,53 +116,9 @@
  * On error, a negative value is returned, and errno is set to indicate the error.
  */
 int printf(const char *fmt, ...) {
-
   va_list ap;
-  int d;
-  char *s;
-  int total = 0;
-
   va_start(ap, fmt);
-  while(*fmt) {
-    if (*fmt == '%') {
-      fmt++;
-      switch (*fmt++)
-      {
-      case 's':
-        s = va_arg(ap, char *);
-        for (; *s; s++) {
-          putch(*s);
-          total++;
-        }
-        break;
-      case 'd':
-        d = va_arg(ap, int);
-        char buf[32];
-        itoa(d, buf, 10, false);
-        for (char *q = buf; *q; q++) {
-          putch(*q);
-          total++;
-        }
-        break;
-      case 'u':
-        d = va_arg(ap, unsigned int);
-        char ubuf[32];
-        itoa(d, ubuf, 10, true);
-        for (char *q = ubuf; *q; q++) {
-          putch(*q);
-          total++;
-        }
-        break;
-
-      default:
-        panic("Not implemented");
-        break;
-      }
-    } else {
-      putch(*fmt++);
-      total++;
-    }
-  }
+  int total = vformat(out_putch, NULL, fmt, ap, MAX_OUTPUT_LEN);
   va_end(ap);
   return total;
 }
@@ -73,41 +132,10 @@ int printf(const char *fmt, ...) {
  * On error, a negative value is returned, and errno is set to indicate the error.
  */
 int vsprintf(char *out, const char *fmt, va_list ap) {
-  int d;
-  char *s;
 
-  char *p = out;
-
-  while (*fmt) {
-    if (*fmt == '%') {
-      fmt++;
-      switch (*fmt++)
-      {
-      case 's':
-        s = va_arg(ap, char *);
-        for (; *s; s++) {
-          *p++ = *s;
-        }
-        break;
-      case 'd':
-        d = va_arg(ap, int);
-        char buf[32];
-        itoa(d, buf, 10, false);
-        for (char *q = buf; *q; q++) {
-          *p++ = *q;
-        }
-        break;
-      
-      default:
-        panic("Not implemented");
-        break;
-      }
-    } else {
-      *p++ = *fmt++;
-    }
-  }
-  *p = '\0';
-  return p - out;
+  int total = vformat(out_buf, out, fmt, ap, MAX_OUTPUT_LEN);
+  out[total] = '\0'; // null terminate the output buffer
+  return total;
 }
 
 /**
@@ -120,51 +148,12 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
 int sprintf(char *out, const char *fmt, ...) {
 
   va_list ap;
-  int d;
-  char *s;
-
-  char *p = out;
-
   va_start(ap, fmt);
-  while (*fmt) {
-    if (*fmt == '%') {
-      fmt++;
-      switch (*fmt++)
-      {
-      case 's':
-        s = va_arg(ap, char *);
-        for (; *s; s++) {
-          *p++ = *s;
-        }
-        break;
-      case 'd':
-        d = va_arg(ap, int);
-        char buf[32];
-        itoa(d, buf, 10, false);
-        for (char *q = buf; *q; q++) {
-          *p++ = *q;
-        }
-        break;
-      case 'u':
-        d = va_arg(ap, unsigned int);
-        char ubuf[32];
-        itoa(d, ubuf, 10, true);
-        for (char *q = ubuf; *q; q++) {
-          *p++ = *q;
-        }
-        break;
-    
-      default:
-        panic("Not implemented");
-        break;
-      }
-    } else {
-      *p++ = *fmt++;
-    }
-  }
-  *p = '\0';
+
+  int total = vformat(out_buf, out, fmt, ap, MAX_OUTPUT_LEN);
+  out[total] = '\0'; // null terminate the output buffer
   va_end(ap);
-  return p - out;
+  return total;
 }
 
 /**
@@ -180,43 +169,12 @@ int sprintf(char *out, const char *fmt, ...) {
 int snprintf(char *out, size_t n, const char *fmt, ...) {
 
   va_list ap;
-  int d;
-  char *s;
-
-  char *p = out;
 
   va_start(ap, fmt);
-  while (*fmt && (p - out) < n - 1) {
-    if (*fmt == '%') {
-      fmt++;
-      switch (*fmt++)
-      {
-      case 's':
-        s = va_arg(ap, char *);
-        for (; *s && (p - out) < n - 1; s++) {
-          *p++ = *s;
-        }
-        break;
-      case 'd':
-        d = va_arg(ap, int);
-        char buf[32];
-        itoa(d, buf, 10, false);
-        for (char *q = buf; *q && (p - out) < n - 1; q++) {
-          *p++ = *q;
-        }
-        break;
-    
-      default:
-        panic("Not implemented");
-        break;
-      }
-    } else {
-      *p++ = *fmt++;
-    }
-  }
-  *p = '\0';
+  int total = vformat(out_buf, out, fmt, ap, n);
+  out[total] = '\0'; // null terminate the output buffer
   va_end(ap);
-  return p - out;
+  return total;
 }
 
 /**
@@ -230,41 +188,10 @@ int snprintf(char *out, size_t n, const char *fmt, ...) {
  * On error, a negative value is returned, and errno is set to indicate the error.
  */
 int vsnprintf(char *out, size_t n, const char *fmt, va_list ap) {
-  int d;
-  char *s;
 
-  char *p = out;
-
-  while (*fmt && (p - out) < n - 1) {
-    if (*fmt == '%') {
-      fmt++;
-      switch (*fmt++)
-      {
-      case 's':
-        s = va_arg(ap, char *);
-        for (; *s && (p - out) < n - 1; s++) {
-          *p++ = *s;
-        }
-        break;
-      case 'd':
-        d = va_arg(ap, int);
-        char buf[32];
-        itoa(d, buf, 10, false);
-        for (char *q = buf; *q && (p - out) < n - 1; q++) {
-          *p++ = *q;
-        }
-        break;
-    
-      default:
-        panic("Not implemented");
-        break;
-      }
-    } else {
-      *p++ = *fmt++;
-    }
-  }
-  *p = '\0';
-  return p - out;
+  int total = vformat(out_buf, out, fmt, ap, n);
+  out[total] = '\0'; // null terminate the output buffer
+  return total;
 }
 
 #endif
