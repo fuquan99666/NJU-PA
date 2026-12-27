@@ -25,7 +25,7 @@
  * You can modify this value as you want.
  */
 #define MAX_INST_TO_PRINT 10
-#define MAX_INST_TO_EXECUTE 1000000000
+#define MAX_INST_TO_EXECUTE 10000000000
 
 CPU_state cpu = {};
 uint64_t g_nr_guest_inst = 0;
@@ -138,7 +138,7 @@ void cpu_exec(uint64_t n) {
 
   // if the number of instructions executed is larger than MAX_INST_TO_EXECUTE, we think it is an infinite loop
   if (g_nr_guest_inst > MAX_INST_TO_EXECUTE) {
-    fprintf(stderr, "The number of instructions executed is larger than %d, we think it is an infinite loop, so we stop the simulation.\n", MAX_INST_TO_EXECUTE);
+    fprintf(stderr, "The number of instructions executed is larger than %ld, we think it is an infinite loop, so we stop the simulation.\n", MAX_INST_TO_EXECUTE);
     nemu_state.state = NEMU_ABORT;
   }
 
@@ -155,7 +155,7 @@ void cpu_exec(uint64_t n) {
             ANSI_FMT("HIT BAD TRAP", ANSI_FG_RED))),
           nemu_state.halt_pc);
       // fall through
-    case NEMU_QUIT: statistic(); 
+    case NEMU_QUIT: statistic();  
   }
 
   // if the nemu.state is abort or bad trap, print the ring buffer 

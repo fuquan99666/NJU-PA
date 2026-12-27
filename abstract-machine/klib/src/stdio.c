@@ -74,6 +74,70 @@ static int vformat(void (*out)(char, void *), void *ctx, const char *fmt, va_lis
         }
         break;
       }
+      case '0': {
+        // handle %0xd, where x is the width
+        int width = 0;
+        while (*fmt >= '0' && *fmt <= '9') {
+          width = width * 10 + (*fmt - '0');
+          fmt++;
+        } 
+
+        // now just support %0xd for integer
+        if (*fmt == 'd') {
+          fmt++;
+          int d = va_arg(ap, int);
+          char buf[32];
+          itoa(d, buf, 10, false);
+          int len = strlen(buf);
+          for (int i = 0; i < width - len; i++) {
+            out('0', ctx);
+            ctx++;
+            total++;
+          }
+          for (char *q = buf; *q; q++) {
+            out(*q, ctx);
+            ctx++;
+            total++;
+          }
+        }
+        else if (*fmt == 'u') {
+          fmt++;
+          unsigned int d = va_arg(ap, unsigned int);
+          char buf[32];
+          itoa(d, buf, 10, true);
+          int len = strlen(buf);
+          for (int i = 0; i < width - len; i++) {
+            out('0', ctx);
+            ctx++;
+            total++;
+          }
+          for (char *q = buf; *q; q++) {
+            out(*q, ctx);
+            ctx++;
+            total++;
+          }
+        }
+        else if (*fmt == 'x') {
+          fmt++;
+          unsigned int d = va_arg(ap, unsigned int);
+          char buf[32];
+          itoa(d, buf, 16, true);
+          int len = strlen(buf);
+          for (int i = 0; i < width - len; i++) {
+            out('0', ctx);
+            ctx++;
+            total++;
+          }
+          for (char *q = buf; *q; q++) {
+            out(*q, ctx);
+            ctx++;
+            total++;
+          }
+        } else {
+          panic("Only support %0xd,u,x format for now");
+        } 
+        break;
+      }
       default:
         panic("Not implemented");
         break;
