@@ -91,18 +91,33 @@ void itoa(int value, char *str, int base, bool is_unsigned) {
   }
 }
 
+// We use a temp variable addr to store the current heap address
+static void* addr = NULL;
 
 void *malloc(size_t size) {
   // On native, malloc() will be called during initializaion of C runtime.
   // Therefore do not call panic() here, else it will yield a dead recursion:
   //   panic() -> putchar() -> (glibc) -> malloc() -> panic()
-#if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
-  panic("Not implemented");
-#endif
-  return NULL;
+//#if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
+  //panic("Not implemented");
+//#endif
+  //return NULL;
+
+  if (addr == NULL) {
+    addr = (void *)heap.start;
+  }
+
+  // For simplicity, the easiest way to implement 
+  // the return value of malloc() is aligned to ALIGN
+
+  addr = (void *)(((uintptr_t)addr + ALIGN - 1) & ~(ALIGN - 1));
+  addr += size;
+  return addr - size;
+
 }
 
 void free(void *ptr) {
+  // No operation ... 
 }
 
 #endif

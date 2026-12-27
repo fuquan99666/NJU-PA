@@ -189,6 +189,13 @@ config FTRACE
   help 
     Enable function calling tracer to log each function call and return.
 
+config DTRACE
+	depends on TRACE
+	bool "Enable device tracer"
+	default n
+	help
+		Enable device tracer to log each read and write.
+
 choice
   prompt "Reference design"
   default DIFFTEST_REF_SPIKE if ISA_riscv
