@@ -224,7 +224,8 @@ static int cmd_w(char *args) {
   }
 
   // copy the expression to the watchpoint
-  strncpy(wp->expr, e, sizeof(wp->expr));
+  strncpy(wp->expr, e, sizeof(wp->expr)-1);
+  wp->expr[sizeof(wp->expr)-1] = '\0'; // ensure null-termination, e maybe longer than 32 bytes...
 
   // compute the value of current expression and save it 
   bool success;

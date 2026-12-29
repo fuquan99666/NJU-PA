@@ -18,7 +18,7 @@
 
 extern uint64_t g_nr_guest_inst;
 
-#ifndef CONFIG_TARGET_AM
+// #ifndef CONFIG_TARGET_AM
 
 FILE *log_fp = NULL;
 
@@ -90,7 +90,7 @@ void ftrace_write(vaddr_t pc, vaddr_t target_address, bool is_call) {
 
   // Add a check to ensure that we do not exceed the maximum number of function operations
   if (f_op_num >= MAX_F_OP_NUM) {
-    fprintf(stderr, "Warning: function operation list is full! Please increase MAX_F_OP_NUM in log.h to record more function operations.\n");
+    printf("Warning: function operation list is full! Please increase MAX_F_OP_NUM in log.h to record more function operations.\n");
     return;
   }
 
@@ -158,4 +158,4 @@ void ftrace_display() {
   }
 }
 
-#endif
+// #endif

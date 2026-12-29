@@ -74,10 +74,6 @@ static void audio_io_handler(uint32_t offset, int len, bool is_write) {
       audio_init();
     }
     break;
-  case sizeof(uint32_t) * reg_sbuf_size:
-    assert(!is_write);
-    audio_base[reg_sbuf_size] = CONFIG_SB_SIZE;
-    break;
   
   default:
     // it seems for other registers, we do not need to do anything...
@@ -96,5 +92,6 @@ void init_audio() {
 #endif
 
   sbuf = (uint8_t *)new_space(CONFIG_SB_SIZE);
+  audio_base[reg_sbuf_size] = CONFIG_SB_SIZE;
   add_mmio_map("audio-sbuf", CONFIG_SB_ADDR, sbuf, CONFIG_SB_SIZE, NULL);
 }

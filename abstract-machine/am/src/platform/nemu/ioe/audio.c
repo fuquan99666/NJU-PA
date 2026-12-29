@@ -39,6 +39,7 @@ int write_pos = 0;
 void __am_audio_play(AM_AUDIO_PLAY_T *ctl) {
 
   // write the audio play info to the nemu backend 
+
   // if the buffer space is not enough, wait
   int len = ctl->buf.end - ctl->buf.start;
   while (1) {
@@ -58,5 +59,6 @@ void __am_audio_play(AM_AUDIO_PLAY_T *ctl) {
   write_pos = (write_pos + len) % size;
 
   // after writing the buffer, we need to update the count
-  outl(AUDIO_COUNT_ADDR, inl(AUDIO_COUNT_ADDR) + len);
+  int count = inl(AUDIO_COUNT_ADDR);
+  outl(AUDIO_COUNT_ADDR, count + len);
 }

@@ -138,7 +138,7 @@ void cpu_exec(uint64_t n) {
 
   // if the number of instructions executed is larger than MAX_INST_TO_EXECUTE, we think it is an infinite loop
   if (g_nr_guest_inst > MAX_INST_TO_EXECUTE) {
-    fprintf(stderr, "The number of instructions executed is larger than %ld, we think it is an infinite loop, so we stop the simulation.\n", MAX_INST_TO_EXECUTE);
+    printf("The number of instructions executed is larger than %ld, we think it is an infinite loop, so we stop the simulation.\n", MAX_INST_TO_EXECUTE);
     nemu_state.state = NEMU_ABORT;
   }
 
