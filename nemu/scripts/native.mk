@@ -48,7 +48,7 @@ clean-tools: $(clean-tools)
 clean-all: clean distclean clean-tools
 
 count:
-	@find $(NEMU_HOME) \( -name "*.c" -or -name "*.h" \) | xargs wc -l | tail -n 1
+	@find $(NEMU_HOME) \( -name "*.c" -or -name "*.h" \) -exec cat {} + | wc -l
 
 count-actual:
 	@find $(NEMU_HOME) \( -name "*.c" -o -name "*.h" \) \
