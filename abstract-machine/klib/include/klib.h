@@ -9,7 +9,9 @@
 extern "C" {
 #endif
 
-//#define __NATIVE_USE_KLIB__
+// #define __NATIVE_USE_KLIB__
+
+#define ALIGN 16
 
 // string.h
 void  *memset    (void *s, int c, size_t n);
@@ -30,6 +32,7 @@ void  *malloc    (size_t size);
 void   free      (void *ptr);
 int    abs       (int x);
 int    atoi      (const char *nptr);
+void   itoa      (int value, char *str, int base, bool is_unsigned);
 
 // stdio.h
 int    printf    (const char *format, ...);

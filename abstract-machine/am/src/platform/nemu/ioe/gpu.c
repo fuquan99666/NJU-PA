@@ -12,11 +12,31 @@ void __am_gpu_config(AM_GPU_CONFIG_T *cfg) {
     .width = 0, .height = 0,
     .vmemsz = 0
   };
+
+  // get the width and height
+  uint32_t len = inl(VGACTL_ADDR);
+  cfg->width = len >> 16;
+  cfg->height = len & 0xffff;
 }
 
 void __am_gpu_fbdraw(AM_GPU_FBDRAW_T *ctl) {
   if (ctl->sync) {
     outl(SYNC_ADDR, 1);
+  }
+
+  // the pixels data is stored in ctl->pixels, and we need to output it to the vga framebuffer
+  int W = inl(VGACTL_ADDR) >> 16;
+  int x = ctl->x;
+  int y = ctl->y;
+  int w = ctl->w;
+  int h = ctl->h;
+
+  uint32_t *fb = (uint32_t *)(uintptr_t)FB_ADDR;
+
+  for (int i = 0; i < h; i ++) {
+    for (int j = 0; j < w; j ++) {
+      fb[(y + i) * W + (x + j)] = ((uint32_t *)ctl->pixels)[i * w + j];
+    }
   }
 }
 
