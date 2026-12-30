@@ -14,6 +14,7 @@
 ***************************************************************************************/
 
 #include "local-include/reg.h"
+#include "local-include/csr.h"
 #include <cpu/cpu.h>
 #include <cpu/ifetch.h>
 #include <cpu/decode.h>
@@ -138,6 +139,18 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? 100 ????? 11000 11", blt    , B, if ((int32_t)src1 < (int32_t)src2) s->dnpc = s->pc + imm);
   INSTPAT("??????? ????? ????? 110 ????? 11000 11", bltu   , B, if (src1 < src2) s->dnpc = s->pc + imm);
   INSTPAT("??????? ????? ????? 111 ????? 11000 11", bgeu   , B, if (src1 >= src2) s->dnpc = s->pc + imm);
+
+  // Special instructions for CSR (Control and Status Register) operations
+  INSTPAT("??????? ????? ????? 001 ????? 11100 11", csrrw  , I, word_t csr_val = csr_read(imm); csr_write(imm, src1); R(rd) = csr_val;);
+  INSTPAT("??????? ????? ????? 010 ????? 11100 11", csrrs  , I, word_t csr_val = csr_read(imm); csr_write(imm, csr_val | src1); R(rd) = csr_val;);
+  INSTPAT("??????? ????? ????? 011 ????? 11100 11", csrrc  , I, word_t csr_val = csr_read(imm); csr_write(imm, csr_val & ~src1); R(rd) = csr_val;);
+
+  // ecall 
+  extern word_t isa_raise_intr(word_t NO, vaddr_t epc);
+  INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall  , N, s->dnpc = isa_raise_intr(0xb, s->pc));
+
+  // mret
+  INSTPAT("0011000 00010 00000 000 00000 11100 11", mret   , N, s->dnpc = cpu.csr.mepc);
 
   // For unsupported instructions, we treat them as inv (invalid instruction)
   // So don't add a new instruction pattern after this case ...

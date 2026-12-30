@@ -18,9 +18,19 @@
 
 #include <common.h>
 
+// csr registers 
+typedef struct {
+  word_t mtvec;
+  word_t mepc;
+  word_t mcause;
+  word_t mstatus;
+  // 后续可加 mie, mip, satp 等
+} CSR_state;
+
 typedef struct {
   word_t gpr[MUXDEF(CONFIG_RVE, 16, 32)];
   vaddr_t pc;
+  CSR_state csr;
 } MUXDEF(CONFIG_RV64, riscv64_CPU_state, riscv32_CPU_state);
 
 // decode
